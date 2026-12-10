@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Urban Casa Mobile</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#f1f5f9;--dark:#1e293b;--blue:#2563eb;--txt:#0f172a;--dim:#64748b;--red:#991b1b;--green:#059669;--bd:#e2e8f0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,'Inter',Segoe UI,sans-serif;background:var(--bg);color:var(--txt);font-size:13px;padding-bottom:90px}
+#login{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.box{background:#fff;border-radius:16px;padding:26px;width:100%;max-width:340px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.1);margin:auto}
+.box h2{color:var(--blue);margin:0;font-weight:900}
+.sub{font-size:9px;color:var(--dim);font-weight:800;margin:3px 0 16px}
+input,select{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;font-size:15px;background:#f8fafc;font-family:inherit}
+.rb{display:block;width:100%;border:0;color:#fff;font-weight:800;padding:13px;margin-top:8px;border-radius:8px;font-size:12px;text-transform:uppercase}
+header{position:sticky;top:0;z-index:20;background:var(--dark);color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+.hr{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.hr b{flex:1;font-size:14px;white-space:nowrap}.hr small{font-size:10px;background:rgba(255,255,255,.15);padding:4px 8px;border-radius:6px;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:7px 10px;font-size:15px;flex:none}
+#search{background:rgba(255,255,255,.12);color:#fff;border:0;padding:9px;font-size:14px}
+#search::placeholder{color:#cbd5e1}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:calc(96px + env(safe-area-inset-top));z-index:15;scrollbar-width:none}
+.chip{flex:none;padding:7px 11px;border-radius:20px;background:var(--bg);font-weight:800;font-size:11px;border:1px solid var(--bd);white-space:nowrap}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.chip i{font-style:normal;background:rgba(0,0,0,.12);border-radius:10px;padding:1px 6px;margin-left:4px;font-size:10px}
+@keyframes bl{50%{background:#dc2626;color:#fff}}.blink{animation:bl 1s infinite}
+#list{padding:10px;max-width:900px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid var(--bd);box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.nm{font-weight:800;font-size:14px}
+.wa{color:var(--blue);font-weight:800;text-decoration:none;font-size:12px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0;font-size:11px;color:var(--dim)}
+.meta b{color:var(--txt)}
+.pill{padding:6px 10px;border-radius:6px;font-size:10px;font-weight:800;border:1px solid transparent;text-transform:uppercase;display:inline-block}
+.s-new{background:#fce7f3;color:#be185d;border-color:#f9a8d4}.s-pending{background:var(--red);color:#fff}.s-del{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.s-await{background:#fef3c7;color:#b45309;border-color:#fcd34d}
+.ctabs{display:flex;gap:6px;margin-bottom:10px}
+.ctab{flex:1;text-align:center;padding:10px 4px;border-radius:10px;background:#fff;border:1px solid var(--bd);font-weight:800;font-size:12px;color:var(--dim)}
+.ctab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.ctab i{font-style:normal;background:rgba(0,0,0,.12);border-radius:10px;padding:1px 6px;margin-left:4px;font-size:10px}
+.cal{display:inline-block;background:#dc2626;color:#fff;border-radius:8px;padding:1px 5px;font-size:8px;margin-left:4px;animation:cpulse 1.2s infinite}
+@keyframes cpulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.blink,.pblink,.cal{animation:none}}
+.p-no{background:#f1f5f9;color:#64748b}.p-yes{background:#fee2e2;color:#dc2626;border-color:#fecaca}.p-done{background:#dcfce7;color:#15803d}
+@keyframes pp{50%{background:#fecaca}}.pblink{animation:pp 1.5s infinite}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.log{font-size:9px;color:var(--dim);font-weight:700;margin-top:3px}
+.d-over{color:var(--red)}.d-near{color:#1e40af}.d-far{color:#c2410c}.d-fin{color:var(--green)}
+.dt{border:0;background:transparent;font-weight:900;font-size:12px;padding:0;width:105px}
+.btn{border:0;border-radius:8px;padding:10px 14px;font-weight:800;font-size:12px;color:#fff;background:var(--blue)}
+.fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;font-size:28px;border:0;box-shadow:0 6px 16px rgba(37,99,235,.4);z-index:30}
+.grp{background:#cbd5e1;text-align:center;font-weight:900;font-size:11px;padding:6px;border-radius:8px;margin-bottom:8px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}
+#sh{background:#fff;width:100%;max-width:600px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+#sh h3{margin:0 0 10px;color:var(--blue);display:flex;justify-content:space-between}
+.f{margin-bottom:9px}.f label{font-size:9px;font-weight:800;color:var(--dim);text-transform:uppercase;display:block;margin-bottom:3px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.info{display:flex;justify-content:space-between;background:#e0f2fe;padding:9px;border-radius:8px;font-weight:800;margin:8px 0}
+.tx{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid #f1f5f9;font-size:11px}
+.empty{text-align:center;color:var(--dim);padding:40px 10px;font-weight:700}
+img.th{width:46px;height:46px;object-fit:cover;border-radius:6px}
+/* tickets */
+.tkt{display:inline-block;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:900;margin-bottom:3px}
+.tkt-head{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;border-radius:12px;padding:12px;margin-bottom:10px;text-align:center}
+.tkt-head div{font-size:9px;font-weight:800;letter-spacing:1px;opacity:.85}
+.tkt-head b{display:block;font-size:24px;font-weight:900;letter-spacing:1px;margin-top:2px}
+.tkt-pre{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--bd);border-radius:8px;padding:10px;font:600 12px/1.5 -apple-system,'Inter',sans-serif;max-height:40vh;overflow-y:auto;margin:0 0 10px}
+.wa-btn{background:#16a34a}
+.sent{font-size:9px;color:#16a34a;font-weight:800;margin-top:3px}
+/* user features */
+.pg{font-size:10px;font-weight:900;color:var(--blue);text-transform:uppercase;padding:10px 2px 4px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between}
+.pg span span{color:var(--blue);font-weight:800;padding:0 4px}
+.pr{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:13px;font-weight:700;border-bottom:1px solid #f8fafc}
+.pr input{width:20px;height:20px;margin:0;flex:none}
+.sug{margin-left:auto;font-size:8px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:4px;padding:2px 5px;white-space:nowrap}
+/* work notes */
+.wn-orig{font-size:11px;color:var(--dim);font-weight:600;margin-top:4px}
+.wn-last{background:#fffbeb;border:1px solid #fde68a;border-left:3px solid #f59e0b;border-radius:8px;padding:7px 9px;font-weight:700;font-size:12px;margin-top:6px}
+.wn-meta{font-size:9px;font-weight:800;color:#b45309;margin-top:3px;text-transform:uppercase}
+.wn-btn{border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:8px;padding:9px 12px;font-weight:800;font-size:12px}
+.wn-head{background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.5}
+.wn-sec{font-size:9px;font-weight:900;color:var(--dim);text-transform:uppercase;margin:4px 0 6px}
+.wn-list{max-height:34vh;overflow-y:auto;margin-bottom:10px}
+.wn-item{border-left:3px solid var(--blue);background:#f8fafc;border-radius:0 8px 8px 0;padding:9px 34px 9px 10px;margin-bottom:7px;position:relative}
+.wn-item.resolve{border-left-color:var(--green);background:#f0fdf4}
+.wn-item .t{font-size:13px;font-weight:700;white-space:pre-wrap;word-wrap:break-word}
+.wn-item .by{font-size:9px;font-weight:800;color:var(--dim);margin-top:4px;text-transform:uppercase}
+.wn-item .x{position:absolute;top:6px;right:6px;border:0;background:none;font-size:15px;padding:2px}
+.wn-chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
+.wn-chip{flex:none;border:1px solid var(--bd);background:#fff;color:#475569;border-radius:16px;padding:7px 10px;font-weight:700;font-size:11px}
+#wn-text{width:100%;min-height:90px;border:1px solid var(--bd);border-radius:8px;padding:10px;font:600 15px -apple-system,'Inter',sans-serif;resize:vertical;background:#f8fafc}
+/* pdf report */
+.rep{display:flex;align-items:center;gap:10px;padding:11px 4px;font-size:13px;font-weight:700;border-bottom:1px solid #f1f5f9}
+.rep input{width:20px;height:20px;margin:0;flex:none}
+.rep:has(input:checked){background:#eff6ff;border-radius:8px}
+#pdf-toast{position:fixed;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:90;background:#0f172a;color:#fff;border-radius:12px;padding:10px 12px;display:none;align-items:center;gap:8px;font-size:12px;font-weight:700;box-shadow:0 12px 30px rgba(15,23,42,.35);max-width:560px;margin:0 auto}
+#pdf-toast a,#pdf-toast button{border:0;border-radius:8px;padding:9px 11px;font-weight:800;font-size:11px;text-decoration:none;white-space:nowrap;color:#fff}
+</style>
+</head>
+<body>
+<div id="login"><div class="box"><h2>URBAN CASA</h2><div class="sub">PREMIUM MODULAR KITCHENS & WARDROBES<br>MOBILE v2.2 - WORK NOTES &amp; PDF REPORTS</div>
+<input type="password" id="pw" placeholder="Password" style="text-align:center;letter-spacing:2px;margin-bottom:6px"><div id="roles"></div></div></div>
+
+<header>
+<div class="hr"><b>URBAN CASA</b><small id="who">--</small><button class="ib" id="pdfBtn" onclick="openPdf()" style="display:none">🖨️</button><button class="ib" id="actBtn" onclick="openAct()">⏱️</button><button class="ib" onclick="openMenu()">⚙️</button><button class="ib" onclick="location.reload()">🚪</button></div>
+<input id="search" placeholder="🔍 Search anything..." oninput="S=this.value.toUpperCase();render()">
+</header>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<button class="fab" id="fab" onclick="openForm()" style="display:none">+</button>
+<div id="ov" onclick="if(event.target===this)closeSh()"><div id="sh"></div></div>
+<div id="pdf-toast"><span id="pdf-toast-msg" style="flex:1">PDF ready.</span><a id="pdf-toast-open" target="_blank" rel="noopener" style="background:var(--blue)">📄 OPEN</a><button id="pdf-toast-share" style="background:var(--green);display:none">📤 SHARE</button><button onclick="$('pdf-toast').style.display='none'" style="background:transparent;color:#94a3b8;padding:4px">✖</button></div>
+
+<script src="core.js"></script>
+<script>
+/* Dispatch message format - replaces UC.dcText from core.js (same signature: item, role key, packages) */
+UC.dcText = function (i, R, pk) {
+  const fd = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : new Date(v).toLocaleDateString('en-GB'); };
+  let bal = Number(i.payAmount || 0);
+  if (i.transactions) Object.keys(i.transactions).forEach(k => bal -= Number(i.transactions[k].amount));
+  const due = (i.payPending === 'YES' && !i.payReceived && bal > 0) ? '₹' + bal : 'PAID';
+  const L = '------------------------------------------';
+  return [
+    'URBAN CASA DISPATCH', L,
+    '📅Dispatch Date: ' + new Date().toLocaleDateString('en-GB'), '',
+    '📅Bill Date: ' + fd(i.date), '',
+    '🧾Bill No: ' + (i.billNo || '-'), '',
+    '👤Customer: ' + (i.name || '-'), '',
+    '📱Mobile: ' + (i.phone || '-'), '',
+    '👤Sales Executive: ' + (i.exec || '-'), '',
+    '📍Location: ' + (i.loc || '-'), '',
+    '📒Qty: ' + (i.qty || 0), '',
+    '📦Packages: ' + (pk !== undefined && pk !== '' ? pk : (i.packages || i.qty || '-')), '',
+    '💰Payment Due: ' + due, '',
+    '✅QC Checked By: ' + String(R || '').split(' (')[0],
+    L,
+    '🚚Status: Dispatched'
+  ].join('\n');
+};
+</script>
+<script>
+firebase.initializeApp({databaseURL:UC.dbURL});
+const db=firebase.database(),recs=db.ref('dispatch_records'),comps=db.ref('complaints_records'),passRef=db.ref('app_settings/passwords'),actRef=db.ref('activity_logs');
+const ticketSeqRef=db.ref('app_settings/complaint_ticket_seq'),permsRef=db.ref('app_settings/permissions');
+let P={'Admin':'admin789','Mannu':'mannu123'},R='',F='all',S='',D=[],C=[],A=[],payId=null,editId=null,upId=null,upField=null;
+let PERMS={},permDirty=false,curTkt=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* local date (IST-safe): toISOString() is UTC, so before 5:30 AM it gave YESTERDAY's date */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const has=s=>R.includes(s);
+const waNum=p=>{const d=String(p||'').replace(/\D/g,'');return d.length>10?d.slice(-10):d};
+const inr=n=>'₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
+const COMP_EXTRA=['satish']; /* extra people who get Complaints by default: lowercase names */
+
+/* ================= USER FEATURES (same list & rules as desktop; saved in app_settings/permissions) ================= */
+const FEATURES=[
+ {g:'Sidebar Tabs',k:'tabActive',l:'Active tab'},
+ {g:'Sidebar Tabs',k:'viewPacking',l:'Packing Pending tab'},
+ {g:'Sidebar Tabs',k:'tabReady',l:'Ready tab'},
+ {g:'Sidebar Tabs',k:'viewUnapproved',l:'UnApproved tab'},
+ {g:'Sidebar Tabs',k:'tabDelivered',l:'Delivered tab'},
+ {g:'Sidebar Tabs',k:'tabMonthDelivered',l:'Month Delivered tab'},
+ {g:'Sidebar Tabs',k:'tabToday',l:'Today tab'},
+ {g:'Sidebar Tabs',k:'tabTomorrow',l:'Tomorrow tab'},
+ {g:'Sidebar Tabs',k:'tabOverdue',l:'Overdue tab'},
+ {g:'Dispatch',k:'addOrder',l:'Add new orders'},
+ {g:'Dispatch',k:'editOrder',l:'Edit orders ✏️'},
+ {g:'Dispatch',k:'deleteOrder',l:'Delete orders 🗑️'},
+ {g:'Dispatch',k:'approve',l:'Approve orders (tick box)'},
+ {g:'Dispatch',k:'statusPack',l:'Mark Packed (Packing Pending → Ready)'},
+ {g:'Dispatch',k:'statusDeliver',l:'Mark Delivered / reset status'},
+ {g:'Dispatch',k:'changeDate',l:'Change bill date'},
+ {g:'Dispatch',k:'exportDC',l:'Export DC (copy challan)'},
+ {g:'Payments',k:'viewPayments',l:'See Pay Status & bill amount'},
+ {g:'Payments',k:'managePayments',l:'Open payment account & add payments'},
+ {g:'Payments',k:'payPendingBox',l:'See Payment Pending total & bill totals'},
+ {g:'Complaints',k:'complaints',l:'Open Complaints section'},
+ {g:'Complaints',k:'logComplaint',l:'Log new complaint (raise ticket)'},
+ {g:'Complaints',k:'complaintWork',l:'Start / Mark Resolved'},
+ {g:'Complaints',k:'uploadPics',l:'Add Before / After photos'},
+ {g:'Complaints',k:'approveComplaint',l:'Final approve / reject / reopen'},
+ {g:'Complaints',k:'complaintNotes',l:'Add work notes / technician updates'},
+ {g:'Complaints',k:'shareTicket',l:'Share ticket on WhatsApp'},
+ {g:'Complaints',k:'deleteComplaint',l:'Delete complaints 🗑️'},
+ {g:'Tools',k:'exportPDF',l:'Export PDF reports'},
+ {g:'Tools',k:'backup',l:'Download backup'},
+ {g:'Tools',k:'restore',l:'Restore from backup'},
+ {g:'Tools',k:'activityLog',l:'View activity logs'}
+];
+const isAdminKey=k=>String(k).includes('Admin');
+function roleDefaults(key){
+ key=String(key||'');
+ const admin=isAdminKey(key),cashAcc=key.includes('Cashier')||key.includes('Accountant');
+ const fin=admin||cashAcc,appr=key.toLowerCase().includes('mannu')||key.includes('Approver');
+ const service=key.includes('Service'),sup=key.includes('Supervisor')||key.includes('Dispatch');
+ const counter=!(service||cashAcc),extra=COMP_EXTRA.includes(key.split(' (')[0].trim().toLowerCase());
+ const tabs=!service; /* Service staff (e.g. Shiva) only handle complaints */
+ return{
+  tabActive:tabs,tabReady:tabs,tabDelivered:tabs,tabMonthDelivered:tabs,tabToday:tabs,tabTomorrow:tabs,tabOverdue:tabs,
+  addOrder:!(sup||service),editOrder:fin,deleteOrder:admin,
+  viewPacking:!cashAcc&&tabs,viewUnapproved:!(sup||service),approve:fin||appr,
+  statusPack:counter,statusDeliver:counter&&!sup,changeDate:!service,exportDC:counter,
+  viewPayments:fin||sup,managePayments:fin,payPendingBox:admin,
+  complaints:fin||service||extra,logComplaint:fin||service||extra,complaintWork:fin||service||extra,
+  uploadPics:admin||service||extra,approveComplaint:admin,shareTicket:fin||service||extra,complaintNotes:fin||service||extra,deleteComplaint:admin,
+  exportPDF:true,backup:fin,restore:admin,activityLog:true
+ };
+}
+function permsFor(key){
+ const d=roleDefaults(key);
+ if(isAdminKey(key)){Object.keys(d).forEach(k=>d[k]=true);return d}
+ const s=PERMS[key]||{};Object.keys(d).forEach(k=>{if(k in s)d[k]=!!s[k]});return d;
+}
+const can=f=>R?!!permsFor(R)[f]:false;
+function need(f){if(can(f))return true;alert('Access Denied: this feature is turned off for your login. Ask Admin to enable it in Settings.');return false}
+
+passRef.on('value',s=>{if(s.val())P=s.val();roles();if($('perm-list')&&!permDirty)renderPermList()});
+permsRef.on('value',s=>{PERMS=s.val()||{};if(R){render();$('actBtn').style.display=can('activityLog')?'':'none';$('pdfBtn').style.display=can('exportPDF')?'':'none'}if($('perm-list')&&!permDirty)renderPermList()});
+actRef.limitToLast(50).on('value',s=>{const d=s.val()||{};A=Object.values(d).sort((a,b)=>new Date(b.time)-new Date(a.time))});
+function sortedUsers(){return Object.keys(P).sort((a,b)=>(isAdminKey(a)?0:1)-(isAdminKey(b)?0:1))}
+function roles(){const c=['#2563eb','#7c3aed','#059669','#f59e0b','#dc2626','#0891b2','#4f46e5'],u=sortedUsers();$('roles').innerHTML=u.map((r,i)=>`<button class="rb" style="background:${c[i%7]}" data-k="${esc(r)}" onclick="login(this.dataset.k)">${esc(r.split(' (')[0])}</button>`).join('')}
+function track(t,m){actRef.push({type:t,msg:m,user:R?R.split(' ')[0].toUpperCase():'SYSTEM',time:new Date().toISOString()})}
+function logInfo(){return UC.logInfo(R)}
+
+function login(r){
+ if($('pw').value!==P[r])return alert('Wrong Password');
+ R=r;$('login').style.display='none';$('who').innerText=r;
+ $('actBtn').style.display=can('activityLog')?'':'none';$('pdfBtn').style.display=can('exportPDF')?'':'none';
+ recs.on('value',s=>{const d=s.val()||{};D=Object.keys(d).map(k=>({...d[k],id:k}));render()});
+ comps.on('value',s=>{const d=s.val()||{};C=Object.keys(d).map(k=>({...d[k],id:k})).reverse();render();if(wnId&&$('ov').style.display==='flex')renderNotes()});
+ track('LOGIN','User logged in');
+}
+
+const sortD=i=>i.deliveredDate||i.date;
+function calc(i){return UC.calc(i)}
+
+function render(){
+ if(!R)return;
+ const Q=permsFor(R),today=new Date();today.setHours(0,0,0,0);
+ const tom=new Date(today);tom.setDate(tom.getDate()+1);const p2=new Date(today);p2.setDate(p2.getDate()+2);
+ const n={all:0,qc:0,rdy:0,un:0,del:0,mon:0,tod:0,tom:0,ovr:0,amt:0};
+ D.forEach(i=>{const d=new Date(i.date);d.setHours(0,0,0,0);const fin=i.statusText==='DELIVERED',{bal}=calc(i);
+  if(i.payPending==='YES'&&!i.payReceived&&bal>0)n.amt+=bal;
+  if(!fin){n.all++;if(i.statusText==='NEW')n.qc++;if(i.statusText==='PENDING'){i.approved?n.rdy++:n.un++}
+   if(d.getTime()===today.getTime())n.tod++;else if(d.getTime()===tom.getTime())n.tom++;else if(d<today)n.ovr++}
+  else{n.del++;const f=new Date(sortD(i));if(f.getMonth()===today.getMonth()&&f.getFullYear()===today.getFullYear())n.mon++}});
+ const ca=C.filter(c=>c.statusText!=='RESOLVED').length,cNeed=C.filter(c=>cBucket(c.statusText)==='open').length+(Q.approveComplaint?C.filter(c=>c.statusText==='AWAITING APPROVAL').length:0);
+ const TP={all:'tabActive',NEW:'viewPacking',PENDING:'tabReady',unapproved:'viewUnapproved',DELIVERED:'tabDelivered',month:'tabMonthDelivered',today:'tabToday',tomorrow:'tabTomorrow',overdue:'tabOverdue',pay:'payPendingBox',comp:'complaints'};
+ const ch=[['all','Active',n.all],['NEW','Packing Pending',n.qc],['PENDING','Ready',n.rdy],['unapproved','UnApproved',n.un],['DELIVERED','Delivered',n.del],['month','Month Del.',n.mon],['today','Today',n.tod],['tomorrow','Tomorrow',n.tom],['overdue','Overdue',n.ovr],['pay','Pay Pending '+inr(n.amt),''],['comp','Complaints',ca]].map(c=>(c[3]=!Q[TP[c[0]]],c));
+ const vis=ch.filter(c=>!c[3]);
+ if(!vis.length){$('chips').style.display='none';$('fab').style.display='none';$('list').innerHTML='<div class="empty">No sections are turned on for your login. Ask Admin to enable them in Settings.</div>';return}
+ if(ch.some(c=>c[0]===F&&c[3]))F=vis[0][0]; /* tab was switched off for this user: go to the first allowed one */
+ $('chips').style.display=vis.length>1?'flex':'none'; /* complaints-only users get no tab bar */
+ $('chips').innerHTML=ch.filter(c=>!c[3]).map(c=>{const bl=((c[0]==='NEW'&&n.qc)||(c[0]==='unapproved'&&n.un)||(c[0]==='pay'&&n.amt)||(c[0]==='comp'&&cNeed))&&F!==c[0]?'blink':'';return `<div class="chip ${F===c[0]?'on':''} ${bl}" onclick="setF('${c[0]}')">${c[1]}${c[2]!==''?`<i>${c[2]}</i>`:''}</div>`}).join('');
+ $('fab').style.display=(Q.addOrder&&F!=='comp')?'block':'none';
+ if(F==='comp'){renderComps(Q);return}
+ const dsort=(F==='DELIVERED'||F==='month');
+ const arr=[...D].sort((a,b)=>{const A1=new Date(dsort?sortD(a):a.date),B1=new Date(dsort?sortD(b):b.date);return A1-B1===0?(b.id>a.id?1:-1):B1-A1});
+ let h='',last=null;
+ arr.forEach(i=>{
+  const d=new Date(i.date);d.setHours(0,0,0,0);const fin=i.statusText==='DELIVERED',sd=new Date(sortD(i));
+  const full=`${i.billNo||''} ${i.name||''} ${i.phone||''} ${i.exec||''} ${i.loc||''} ${i.qty||''} ${i.statusText||''} ${i.statusText==='NEW'?'PACKING':''} ${i.date||''} ${i.deliveredDate||''} ${i.payAmount||''} ${i.payLog||''}`.toUpperCase();
+  const ms=S!==''&&full.includes(S);
+  const mf=S===''&&((F==='all'&&!fin)||(F==='DELIVERED'&&fin)||(F==='month'&&fin&&sd.getMonth()===today.getMonth()&&sd.getFullYear()===today.getFullYear())||(F==='NEW'&&i.statusText==='NEW')||(F==='unapproved'&&!i.approved&&i.statusText==='PENDING')||(F==='PENDING'&&i.statusText==='PENDING'&&i.approved)||(F==='today'&&d.getTime()===today.getTime()&&!fin)||(F==='tomorrow'&&d.getTime()===tom.getTime()&&!fin)||(F==='overdue'&&d<today&&!fin)||(F==='pay'&&i.payPending==='YES'&&!i.payReceived));
+  if(!ms&&!mf)return;
+  if(dsort&&mf){const k=sd.toLocaleDateString('en-GB'),t=new Date().toLocaleDateString('en-GB'),y=new Date();y.setDate(y.getDate()-1);
+   if(k!==last){last=k;h+=`<div class="grp">📦 DELIVERIES FOR: ${k===t?'TODAY':k===y.toLocaleDateString('en-GB')?'YESTERDAY':k}</div>`}}
+  h+=card(i,Q,d,today,p2,fin)});
+ $('list').innerHTML=h||'<div class="empty">No records found</div>';
+}
+
+function card(i,Q,d,today,p2,fin){
+ const {bal}=calc(i),dc=fin?'d-fin':d<today?'d-over':d<=p2?'d-near':'d-far';
+ const sc=i.statusText==='NEW'?'s-new':i.statusText==='PENDING'?'s-pending':'s-del';
+ const canCycle=i.statusText==='NEW'?Q.statusPack:Q.statusDeliver;
+ const stLabel=i.statusText==='NEW'?'PACKING':i.statusText;
+ let pay='';
+ if(Q.viewPayments){const urgent=i.payPending==='YES'&&!i.payReceived&&bal>0,oc=Q.managePayments?`onclick="openPay('${i.id}')"`:'';
+  pay=i.payPending==='NO'?`<span class="pill p-no" ${oc}>Pay: NO</span>`:i.payReceived?`<span class="pill p-done" ${oc}>PAID</span>`:`<span class="pill p-yes ${urgent?'pblink':''}" ${oc}>DUE ₹${bal>0?bal:i.payAmount}</span>`}
+ const appr=(Q.approve&&i.statusText==='PENDING')?`<label style="font-weight:800;font-size:11px"><input type="checkbox" style="width:auto;vertical-align:middle" ${i.approved?'checked':''} onchange="toggleAppr('${i.id}',${!!i.approved})"> Approve</label>`:'';
+ const exp=(Q.exportDC&&i.approved&&!fin)?`<button class="btn" onclick="exportDC('${i.id}')">EXPORT DC</button>`:'';
+ const ed=Q.editOrder?`<button class="btn" style="background:#f59e0b" onclick="openForm('${i.id}')">✏️</button>`:'',del=Q.deleteOrder?`<button class="btn" style="background:var(--red)" onclick="delOrder('${i.id}')">🗑️</button>`:'';
+ return `<div class="card"><div class="top"><div><div class="nm">${esc(i.name)}</div><a class="wa" href="https://wa.me/91${waNum(i.phone)}" target="_blank">📱 ${esc(i.phone)||'---'}</a></div>
+ <div style="text-align:right"><span class="pill ${sc}" ${canCycle?`onclick="cycle('${i.id}','${i.statusText}')"`:''}>${stLabel}</span><div class="log">${esc(i.statusLog)}</div></div></div>
+ <div class="meta"><span>Bill: <b>${esc(i.billNo)||'-'}</b></span><span>Qty: <b>${esc(i.qty)||0}</b></span><span>Exec: <b>${esc(i.exec)||'-'}</b></span><span>Area: <b>${esc(i.loc)||'-'}</b></span>
+ <span>Date: <input type="date" class="dt ${dc}" value="${i.date}" ${Q.changeDate?'':'disabled'} onchange="chDate('${i.id}',this.value)"></span>${Q.viewPayments?`<span>Total: <b>₹${i.payAmount||0}</b></span>`:''}</div>
+ <div class="row">${pay}${appr}${exp}${ed}${del}</div>${Q.viewPayments&&i.payReceived&&i.payLog?`<div class="log">${esc(i.payLog)}</div>`:''}</div>`;
+}
+
+function setF(f){F=f;S='';$('search').value='';render();window.scrollTo(0,0)}
+function toggleAppr(id,cur){if(!need('approve'))return render();const i=D.find(z=>z.id===id);recs.child(id).update({approved:!cur});track('ORDER','Toggled Approval for '+i.name)}
+function chDate(id,v){if(!need('changeDate'))return render();const i=D.find(z=>z.id===id);recs.child(id).update({date:v});track('ORDER','Changed Date for '+i.name)}
+function cycle(id,cur){
+ if(!need(cur==='NEW'?'statusPack':'statusDeliver'))return;
+ const u=Object.assign(UC.nextStatus(cur),{statusLog:logInfo()}),i=D.find(z=>z.id===id);
+ if(u.statusText==='DELIVERED')u.deliveredDate=iso(new Date());
+ recs.child(id).update(u).then(()=>track('ORDER',`Updated Status for ${i.name} to ${u.statusText}`));
+}
+function delOrder(id){if(!need('deleteOrder'))return;if(!confirm('Delete this order completely?'))return;const i=D.find(z=>z.id===id);recs.child(id).remove().then(()=>track('DELETE',`Deleted Order: ${i.name} (Bill: ${i.billNo||'N/A'})`))}
+function exportDC(id){
+ if(!need('exportDC'))return;
+ const i=D.find(z=>z.id===id);
+ openSh(hd('DISPATCH CHALLAN')+`<div class="info"><span>${esc(i.name)}</span><span>Bill ${esc(i.billNo)||'-'}</span></div>
+ <div class="g2"><div class="f"><label>Qty</label><input value="${esc(i.qty)||0}" disabled></div><div class="f"><label>Packages *</label><input id="pk" type="number" inputmode="numeric" value="${esc(i.packages||i.qty||'')}"></div></div>
+ <button class="btn" style="width:100%;padding:14px;background:#25d366" onclick="sendDC('${id}')">📲 SEND TO WHATSAPP & MARK DELIVERED</button>`);
+}
+function sendDC(id){
+ const i=D.find(z=>z.id===id),pk=$('pk').value;if(pk==='')return alert('Enter number of packages');
+ const t=UC.dcText(i,R,pk);
+ recs.child(id).update({packages:pk,statusText:'DELIVERED',statusClass:'status-delivered',approved:true,deliveredDate:iso(new Date()),statusLog:logInfo()});
+ track('ORDER','Exported DC & Marked Delivered for '+i.name);
+ closeSh();
+ openWhatsApp('',t); /* no number: WhatsApp asks which chat/group to send to */
+}
+
+/* ---------- WhatsApp ----------
+   Phone: whatsapp:// opens the WhatsApp app straight into the chat, message typed, emojis intact.
+   Computer: WhatsApp Web straight into the chat. Staff only press Send. */
+const isMobileDevice=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+window.ucNav=window.ucNav||(u=>{location.href=u});
+function waUrl(num,text){
+ const ph=num?`phone=91${num}&`:'',q=`${ph}text=${encodeURIComponent(text)}`;
+ if(isMobileDevice())return `whatsapp://send?${q}`;
+ return num?`https://web.whatsapp.com/send?${q}`:`https://api.whatsapp.com/send?${q}`;
+}
+function openWhatsApp(num,text,preWin){
+ const u=waUrl(num,text);
+ if(isMobileDevice()){window.ucNav(u);return true}
+ if(preWin&&!preWin.closed){preWin.location.href=u;return true}
+ const w=window.open(u,'uc_whatsapp');if(!w){alert('Popup blocked. Allow popups for this site, then tap SEND ON WHATSAPP again.');return false}return true;
+}
+
+/* ---------- Sheets ---------- */
+function openSh(h){$('sh').innerHTML=h;$('ov').style.display='flex';$('sh').scrollTop=0}
+function closeSh(){$('ov').style.display='none';payId=null;editId=null;curTkt=null;permDirty=false;wnId=null;wnResolve=false}
+const hd=t=>`<h3>${t}<span onclick="closeSh()" style="cursor:pointer;color:var(--dim);padding:0 4px">✖</span></h3>`;
+
+function openForm(id){
+ if(!need(id?'editOrder':'addOrder'))return;
+ editId=id||null;const i=id?D.find(z=>z.id===id):{};
+ openSh(hd(id?'EDIT ORDER':'NEW ORDER')+`
+ <div class="f"><label>Customer Name</label><input id="fn" value="${esc(i.name)}"></div>
+ <div class="g2"><div class="f"><label>Mobile</label><input id="fp" type="tel" value="${esc(i.phone)}"></div><div class="f"><label>Bill No</label><input id="fb" value="${esc(i.billNo)}"></div>
+ <div class="f"><label>Qty</label><input id="fq" value="${esc(i.qty)}"></div><div class="f"><label>Exec</label><input id="fe" value="${esc(i.exec)}"></div>
+ <div class="f"><label>Area</label><input id="fl" value="${esc(i.loc)}"></div><div class="f"><label>Bill Date</label><input id="fd" type="date" value="${i.date||iso(new Date())}"></div>
+ <div class="f"><label>Pay Pending</label><select id="fy"><option>NO</option><option ${i.payPending==='YES'?'selected':''}>YES</option></select></div><div class="f"><label>Bill Amt *</label><input id="fa" type="number" value="${i.payAmount||''}"></div></div>
+ <button class="btn" style="width:100%;padding:14px;margin-top:6px" onclick="saveOrder()">${id?'UPDATE':'+ ADD ORDER'}</button>`);
+}
+function saveOrder(){
+ if(!need(editId?'editOrder':'addOrder'))return;
+ const n=$('fn').value,d=$('fd').value,a=$('fa').value;
+ if(!n||!d)return alert('Name & Date Required');if(a==='')return alert('Total Bill Amount is mandatory!');
+ const e={name:n.toUpperCase(),phone:$('fp').value,billNo:$('fb').value,qty:$('fq').value,exec:$('fe').value.toUpperCase(),loc:$('fl').value.toUpperCase(),date:d,payPending:$('fy').value,payAmount:Number(a)||0};
+ if(editId){const o=D.find(z=>z.id===editId);e.statusLog=(o&&o.statusLog||'')+' | Edited by '+R.split(' ')[0];recs.child(editId).update(e);track('ORDER','Edited Order Details for '+e.name)}
+ else{Object.assign(e,{entryDate:new Date().toISOString(),statusText:'NEW',statusClass:'status-new',approved:false,payReceived:false,statusLog:logInfo()});recs.push(e).then(()=>track('ORDER','Added New Order for '+e.name))}
+ closeSh();
+}
+
+/* ---------- Payments ---------- */
+function openPay(id){
+ if(!need('managePayments'))return;
+ payId=id;const i=D.find(z=>z.id===id);if(!i)return;const {paid,bal}=calc(i),settled=i.payReceived||bal<=0;
+ let tx='';if(i.transactions)Object.keys(i.transactions).forEach(k=>{const t=i.transactions[k];tx+=`<div class="tx"><span style="color:var(--dim)">${esc(t.date)}</span><b style="color:var(--green)">₹${t.amount}</b><span>${esc(t.notes)}</span>${R.includes('Admin')?`<span onclick="delTx('${id}','${k}')">🗑️</span>`:''}</div>`});
+ openSh(hd(esc(i.name).toUpperCase())+`
+ <div class="g2" style="align-items:end"><div class="f"><label>Pay Pending?</label><select id="mp" onchange="$('ma').disabled=this.value==='NO'"><option>NO</option><option ${i.payPending==='YES'?'selected':''}>YES</option></select></div>
+ <div class="f"><label>Total Bill (₹)</label><input id="ma" type="number" value="${i.payAmount||''}" ${i.payPending==='NO'?'disabled':''}></div></div>
+ <button class="btn" style="width:100%;margin-bottom:8px" onclick="updMaster()">UPDATE BILL</button>
+ ${i.payPending==='NO'?'':`<div class="info"><span>Total ₹${i.payAmount}</span><span style="color:var(--green)">Paid ₹${paid}</span><span style="color:${bal>0?'var(--red)':'var(--green)'}">Bal ₹${bal>0?bal:0}</span></div>
+ <div style="max-height:150px;overflow-y:auto;margin-bottom:8px">${tx||'<div class="empty" style="padding:12px">No transactions yet</div>'}</div>
+ ${settled?(R.includes('Admin')?`<button class="btn" style="width:100%;background:var(--red)" onclick="reopenPay()">RE-OPEN ACCOUNT</button>`:'<div class="empty" style="padding:8px">✅ Settled</div>'):`
+ <div class="row" style="margin-bottom:8px">${[[.1,'10% Advance Booking','10% ADV'],[.5,'50% Production Start','50% PROD'],[.3,'30% Material Arrival','30% MAT'],[.1,'10% Completion','10% COMP']].map(q=>`<button class="btn" style="background:#e2e8f0;color:#475569;flex:1;padding:8px 4px;font-size:10px" onclick="quick(${q[0]},'${q[1]}')">${q[2]}</button>`).join('')}</div>
+ <div class="g2"><div class="f"><label>Pay (₹)</label><input id="pa" type="number" value="${bal>0?bal:''}"></div><div class="f"><label>Mode / Note</label><input id="pn" placeholder="UPI, Cash"></div></div>
+ <button class="btn" style="width:100%;background:var(--green);margin-bottom:8px" onclick="addTx()">+ ADD PAYMENT</button>
+ <button class="btn" style="width:100%" onclick="fullPaid()">MARK FULL PAID</button>`}`}`);
+}
+function quick(p,n){const i=D.find(z=>z.id===payId);$('pa').value=Math.round(Number(i.payAmount)*p);$('pn').value=n}
+function updMaster(){
+ const i=D.find(z=>z.id===payId),pend=$('mp').value,amt=Number($('ma').value)||0,u={payPending:pend};
+ if(pend==='YES'){if(amt<=0)return alert('Enter valid Total Bill Amount');u.payAmount=amt;const {paid}=calc(i);
+  if(paid>0&&paid>=amt){u.payReceived=true;u.payLog=(i.payLog||'').includes('SETTLED')?i.payLog:((i.payLog||'')+' - SETTLED')}else if(paid<amt)u.payReceived=false}
+ else{u.payAmount=0;u.payReceived=false}
+ recs.child(payId).update(u).then(()=>{track('PAYMENT',`Updated Master Bill for ${i.name} to ₹${amt}`);const id=payId;setTimeout(()=>openPay(id),300)});
+}
+function addTx(){
+ const i=D.find(z=>z.id===payId),amt=Number($('pa').value),nt=$('pn').value;if(!amt||amt<=0)return alert('Enter valid amount');
+ const full=Number(i.payAmount)>0&&calc(i).paid+amt>=Number(i.payAmount),id=payId;
+ recs.child(id).child('transactions').push().set({amount:amt,notes:nt||'N/A',date:new Date().toLocaleDateString('en-GB'),log:logInfo()}).then(()=>{
+  const u={payLog:`Last: ₹${amt} (${nt||'N/A'})`};if(full){u.payReceived=true;u.payLog+=' - SETTLED'}
+  recs.child(id).update(u);track('PAYMENT',`Added ₹${amt} to ${i.name}${full?' (SETTLED)':''}`);setTimeout(()=>openPay(id),300)});
+}
+function fullPaid(){if(!confirm('Mark fully settled?'))return;const i=D.find(z=>z.id===payId),id=payId;recs.child(id).update({payReceived:true,payLog:'Settled Manual - '+logInfo()});track('PAYMENT','Manually Marked Settled for '+i.name);setTimeout(()=>openPay(id),300)}
+function reopenPay(){if(!confirm('Re-open this account?'))return;const i=D.find(z=>z.id===payId),id=payId;recs.child(id).update({payReceived:false,payLog:'Reopened - '+logInfo()});track('PAYMENT','Re-Opened payment account for '+i.name);setTimeout(()=>openPay(id),300)}
+function delTx(rid,tid){
+ if(!R.includes('Admin'))return;if(!confirm('Delete this payment record?'))return;const i=D.find(z=>z.id===rid);
+ recs.child(rid).child('transactions').child(tid).remove().then(()=>{let t=0,ln='N/A',la=0;
+  if(i.transactions)Object.keys(i.transactions).forEach(k=>{if(k!==tid){t+=Number(i.transactions[k].amount);ln=i.transactions[k].notes;la=i.transactions[k].amount}});
+  const f=Number(i.payAmount)>0&&t>=Number(i.payAmount);recs.child(rid).update({payReceived:f,payLog:t>0?`Last: ₹${la} (${ln})${f?' - SETTLED':''}`:null});
+  track('DELETE','Deleted a payment transaction for '+i.name);setTimeout(()=>openPay(rid),300)});
+}
+
+/* ---------- Complaints ---------- */
+function img(id,b,f,up){return b?`<img class="th" src="${b}" onclick="viewImg('${id}','${f}')">${up?`<div onclick="pick('${id}','${f}')" style="font-size:9px;color:var(--blue);font-weight:800">🔄 Replace</div>`:''}`:(up?`<button class="btn" style="padding:6px 8px;font-size:10px" onclick="pick('${id}','${f}')">📷 ${f}</button>`:'')}
+let CT='open';
+const CL={'NEW':'OPEN','IN PROGRESS':'PENDING','AWAITING APPROVAL':'AWAITING APPROVAL','RESOLVED':'RESOLVED'};
+const cLabel=s=>CL[s||'NEW']||s;
+const cBucket=s=>s==='RESOLVED'?'resolved':(s==='IN PROGRESS'||s==='AWAITING APPROVAL')?'pending':'open';
+function setCT(t){CT=t;render()}
+function cActs(c,Q){
+ const s=c.statusText||'NEW',work=Q.complaintWork,adm=Q.approveComplaint,b=(st,f,t)=>`<button class="btn" style="${st}" onclick="${f}('${c.id}')">${t}</button>`;
+ const G='background:var(--green)',Rd='background:var(--red)',N='background:#64748b';
+ const share=Q.shareTicket?b('background:#16a34a','shareTicket',s==='RESOLVED'?'📲 Send Update':'📲 Share Ticket'):'';
+ let o='';
+ if(s==='NEW')o=work?b('','cStart','▶ Start'):'';
+ else if(s==='IN PROGRESS')o=work?b(G,'cResolve',adm?'✔ Approve &amp; Resolve':'✔ Mark Resolved')+b(N,'cBack','↩ Open'):'';
+ else if(s==='AWAITING APPROVAL')o=adm?b(G,'cApprove','✔ Approve')+b(Rd,'cReject','✖ Reject'):'<span class="log" style="color:#b45309;font-size:11px">⏳ Waiting for Admin approval</span>';
+ else if(s==='RESOLVED')o=adm?b(N,'cReopen','↩ Reopen'):'';
+ return o+share;
+}
+function renderComps(Q){
+ const up=Q.uploadPics,adm=Q.approveComplaint;
+ const cnt={open:0,pending:0,resolved:0},rows=[];
+ C.forEach(c=>{
+  if(S!==''&&!`${c.ticketNo||''} ${c.name||''} ${c.phone||''} ${c.loc||''} ${c.details||''} ${c.notes||''} ${workNotes(c).map(n=>n.text+' '+n.by).join(' ')} ${c.statusText||''} ${cLabel(c.statusText)}`.toUpperCase().includes(S))return;
+  const b=cBucket(c.statusText);cnt[b]++;if(b===CT)rows.push(c);
+ });
+ rows.sort((a,b)=>CT==='resolved'?new Date(b.resolvedDate||b.date)-new Date(a.resolvedDate||a.date):(new Date(b.date)-new Date(a.date)||(a.id<b.id?1:-1)));
+ const aw=C.filter(c=>c.statusText==='AWAITING APPROVAL').length;
+ let h=Q.logComplaint?`<button class="btn" style="width:100%;background:var(--red);margin-bottom:10px;padding:13px" onclick="openComp()">+ LOG NEW COMPLAINT</button>`:'';
+ h+=`<div class="ctabs">`+[['open','Open'],['pending','Pending'],['resolved','Resolved']].map(([k,l])=>`<div class="ctab ${CT===k?'on':''}" onclick="setCT('${k}')">${l}<i>${cnt[k]}</i>${k==='pending'&&adm&&aw?`<b class="cal">${aw} to approve</b>`:''}</div>`).join('')+`</div>`;
+ h+=rows.map(c=>{const st=c.statusText||'NEW',sc=st==='IN PROGRESS'?'s-pending':st==='RESOLVED'?'s-del':st==='AWAITING APPROVAL'?'s-await':'s-new';
+  return `<div class="card"><div class="top"><div>${c.ticketNo?`<span class="tkt">🎫 ${esc(c.ticketNo)}</span>`:''}<div class="nm">${esc(c.name)}</div><a class="wa" href="https://wa.me/91${waNum(c.phone)}" target="_blank">📱 ${esc(c.phone)||'-'}</a>${c.ticketSharedLog?`<div class="sent">✔ Sent: ${esc(c.ticketSharedLog)}</div>`:''}</div>
+  <div style="text-align:right"><span class="pill ${sc}">${cLabel(st)}</span><div class="log">${esc(c.statusLog)}</div>${st==='RESOLVED'&&c.resolveLog?`<div class="log">Marked by ${esc(c.resolveLog)}</div>`:''}</div></div>
+  <div class="meta"><span>Date: <b>${new Date(c.date).toLocaleDateString('en-GB')}</b></span><span>Area: <b>${esc(c.loc)||'-'}</b></span></div>
+  <div><b>${esc(c.details)||'-'}</b></div>${notesBlock(c,Q)}
+  <div class="row">${cActs(c,Q)}</div>
+  <div class="row">${img(c.id,c.before,'before',up)}${img(c.id,c.after,'after',up)}${Q.deleteComplaint?`<button class="btn" style="background:var(--red);margin-left:auto" onclick="delComp('${c.id}')">🗑️</button>`:''}</div></div>`}).join('')||`<div class="empty">No ${CT} complaints</div>`;
+ $('list').innerHTML=h;
+}
+/* Log form: no photos here - the technician adds Before/After from the complaint card */
+function openComp(){if(!need('logComplaint'))return;openSh(hd('NEW COMPLAINT')+`<div class="f"><label>Customer</label><input id="cn"></div><div class="g2"><div class="f"><label>Mobile</label><input id="cp" type="tel" inputmode="tel"></div><div class="f"><label>Area</label><input id="cl"></div></div>
+ <div class="f"><label>Details</label><input id="cd"></div><div class="f"><label>Notes</label><input id="cr"></div><div class="f"><label>Date</label><input id="cdt" type="date" value="${iso(new Date())}"></div>
+ <button class="btn" id="cbtn" style="width:100%;padding:14px;background:var(--red)" onclick="saveComp()">+ LOG COMPLAINT &amp; RAISE TICKET</button>`)}
+function compress(f){return new Promise(r=>{const fr=new FileReader();fr.onload=e=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),M=400;let w=im.width,h=im.height;if(w>h){if(w>M){h*=M/w;w=M}}else if(h>M){w*=M/h;h=M}c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);r(c.toDataURL('image/jpeg',.6))};im.src=e.target.result};fr.readAsDataURL(f)})}
+
+/* ---------- Tickets (same numbers & message as desktop: UC-YYMM-0001) ---------- */
+function nextTicketNo(){
+ const now=new Date(),ym=String(now.getFullYear()).slice(2)+String(now.getMonth()+1).padStart(2,'0');
+ const fb=()=>`UC-${ym}-T${Date.now().toString().slice(-6)}`;
+ const tx=ticketSeqRef.transaction(c=>(Number(c)||0)+1).then(r=>r.committed?`UC-${ym}-${String(r.snapshot.val()).padStart(4,'0')}`:fb()).catch(fb);
+ return Promise.race([tx,new Promise(r=>setTimeout(()=>r(fb()),8000))]);
+}
+function buildTicketMessage(item){
+ const st=item.statusText||'NEW',resolved=st==='RESOLVED';
+ const head=resolved?'✅ COMPLAINT RESOLVED':'🛠️ SERVICE COMPLAINT REGISTERED';
+ const dateStr=item.date?new Date(item.date).toLocaleDateString('en-GB'):new Date().toLocaleDateString('en-GB');
+ const closing=resolved
+  ?`Dear ${item.name}, your complaint has been resolved. If you face any further issue, just reply to this message quoting your Ticket No.`
+  :`Dear ${item.name}, your complaint has been registered successfully. Our service team will contact you shortly to schedule a visit.\n\nPlease quote your Ticket No for any follow-up.`;
+ return `URBAN CASA\nRaichandani Mall - Kompally\n\n\n${head}\n------------------------------------------\n🎫Ticket No: ${item.ticketNo||'-'}\n\n📅Complaint Date: ${dateStr}\n\n👤Customer: ${item.name}\n\n📱Mobile: ${item.phone||'-'}\n\n📍Location: ${item.loc||'-'}\n\n📝Complaint: ${item.details||'-'}\n\n📌Status: ${cLabel(st)}\n------------------------------------------\n${closing}\n\n☎️Customer Care Number: +91 888 66 88 093\n\nThank you for choosing Urban Casa 🙏`;
+}
+function openTicket(item,isNew){
+ curTkt=item;const ok=waNum(item.phone).length===10;
+ openSh(hd(isNew?'TICKET RAISED ✅':'SHARE TICKET')+`<div class="tkt-head"><div>COMPLAINT TICKET NO</div><b id="tkt-no">${esc(item.ticketNo||'---')}</b></div>
+ <pre class="tkt-pre" id="tkt-pre">${esc(buildTicketMessage(item))}</pre>
+ ${ok?'':'<div class="log" style="color:var(--red);font-size:11px;margin-bottom:8px">No valid mobile number. Copy the message and send it manually.</div>'}
+ <div class="g2"><button class="btn wa-btn" id="tkt-wa" ${ok?'':'disabled style="opacity:.4"'} onclick="sendTicketWA()">📲 SEND ON WHATSAPP</button><button class="btn" onclick="copyTicket()">📋 COPY</button></div>`);
+}
+function markShared(via){if(!curTkt||!curTkt.id)return;comps.child(curTkt.id).update({ticketSharedLog:`${via} - ${logInfo()}`});track('COMPLAINT',`Ticket ${curTkt.ticketNo} shared via ${via} - ${curTkt.name}`)}
+function sendTicketWA(preWin){
+ if(!curTkt)return;const num=waNum(curTkt.phone);if(num.length!==10)return alert('Valid 10-digit mobile number not found.');
+ if(openWhatsApp(num,buildTicketMessage(curTkt),preWin))markShared('WhatsApp');
+}
+function copyTicket(){
+ if(!curTkt)return;const t=buildTicketMessage(curTkt);
+ const done=()=>{markShared('Copied');alert('Ticket message copied!')};
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done).catch(()=>alert('Copy failed. Long-press the message to copy.'));
+ else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){alert('Copy failed. Long-press the message to copy.')}ta.remove()}
+}
+async function shareTicket(id){
+ if(!need('shareTicket'))return;
+ const c=C.find(z=>z.id===id);if(!c)return;
+ if(!c.ticketNo){const t=await nextTicketNo();await comps.child(id).update({ticketNo:t});c.ticketNo=t;track('COMPLAINT',`Ticket ${t} generated for ${c.name}`)}
+ openTicket(c,false);
+}
+async function saveComp(){
+ if(!need('logComplaint'))return;
+ const n=$('cn').value,d=$('cdt').value;if(!n||!d)return alert('Missing Info');
+ const phone=$('cp').value,hasPh=waNum(phone).length===10;
+ /* computer: open the WhatsApp window now, inside the tap, so it isn't blocked as a popup */
+ let pre=(hasPh&&!isMobileDevice())?window.open('','uc_whatsapp'):null;
+ const b=$('cbtn');b.innerText='Saving...';b.disabled=true;
+ try{
+  const ticketNo=await nextTicketNo();
+  const rec={ticketNo,name:n.toUpperCase(),phone,loc:$('cl').value.toUpperCase(),details:$('cd').value,before:null,after:null,notes:$('cr').value,date:d,createdAt:new Date().toISOString(),statusText:'NEW',statusClass:'status-new',statusLog:logInfo()};
+  const ref=comps.push();await ref.set(rec);
+  track('COMPLAINT',`Ticket ${ticketNo} raised - New Complaint for ${rec.name}`);
+  if(F==='comp')CT='open';
+  openTicket({...rec,id:ref.key},true);
+  if(hasPh){sendTicketWA(pre);pre=null}
+ }catch(e){
+  if(pre)try{pre.close()}catch(x){}
+  alert('Could not save complaint. Please check internet and try again.');
+  b.innerText='+ LOG COMPLAINT & RAISE TICKET';b.disabled=false;
+ }
+}
+function cSet(id,t,c,extra,msg,ask){
+ if(ask&&!confirm(ask))return;
+ const k=C.find(z=>z.id===id);if(!k)return;
+ comps.child(id).update(Object.assign({statusText:t,statusClass:c},extra)).then(()=>track('COMPLAINT',msg+' - '+k.name));
+}
+const needAdmin=()=>need('approveComplaint');
+function cStart(id){if(!need('complaintWork'))return;cSet(id,'IN PROGRESS','status-pending',{statusLog:logInfo(),resolveLog:null,resolvedDate:null},'Moved to Pending')}
+function cBack(id){if(!need('complaintWork'))return;cSet(id,'NEW','status-new',{statusLog:logInfo(),resolveLog:null,resolvedDate:null},'Moved back to Open')}
+function cResolve(id){if(!need('complaintWork'))return;openNotes(id,true)} /* technician must write what work was done */
+function finishResolve(id){if(can('approveComplaint'))return cApprove(id,true);cSet(id,'AWAITING APPROVAL','status-await',{statusLog:'Marked by '+logInfo(),resolveLog:logInfo()},'Marked Resolved, sent for Admin approval')}
+function cApprove(id,skip){if(!needAdmin())return;const k=C.find(z=>z.id===id);if(!k)return;cSet(id,'RESOLVED','status-delivered',{statusLog:'Approved by '+logInfo(),resolveLog:k.resolveLog||logInfo(),resolvedDate:new Date().toISOString()},'Final approval given, complaint Resolved',skip?null:'Give final approval and move this complaint to Resolved?')}
+function cReject(id){if(!needAdmin())return;cSet(id,'IN PROGRESS','status-pending',{statusLog:'Sent back by '+logInfo(),resolveLog:null},'Resolution rejected, sent back to Pending','Reject and send this back to Pending?')}
+function cReopen(id){if(!needAdmin())return;cSet(id,'NEW','status-new',{statusLog:'Reopened by '+logInfo(),resolveLog:null,resolvedDate:null},'Complaint reopened','Reopen this complaint? It will move back to Open.')}
+function delComp(id){if(!need('deleteComplaint'))return;if(!confirm('Delete this complaint?'))return;const c=C.find(z=>z.id===id);comps.child(id).remove().then(()=>track('DELETE','Deleted Complaint Record for '+c.name))}
+function pick(id,f){if(!need('uploadPics'))return;upId=id;upField=f;const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const b=await compress(fl),c=C.find(z=>z.id===upId);comps.child(upId).update(Object.assign({[upField]:b},(c.statusText==='RESOLVED'||c.statusText==='AWAITING APPROVAL')?{}:{statusLog:logInfo()+' - pic added'}));track('COMPLAINT',`Uploaded ${upField} image for ${c.name}`)};i.click()}
+
+/* ---------- Photo viewer (browsers block opening data: images directly) ---------- */
+function viewImg(id,f){
+ const c=C.find(z=>z.id===id),b=c&&c[f];if(!b)return;
+ openSh(hd(esc(c.name)+' - '+(f==='before'?'BEFORE':'AFTER'))+`<img src="${b}" style="width:100%;border-radius:10px;display:block">`);
+}
+
+/* ================= WORK NOTES / TECHNICIAN UPDATES (same data as desktop) =================
+   Saved at complaints_records/<id>/updates/<pushId> = {text, by, role, time, kind}  */
+let wnId=null,wnResolve=false;
+function workNotes(c){const u=(c&&c.updates)||{};return Object.keys(u).map(k=>({...u[k],key:k})).sort((a,b)=>new Date(b.time)-new Date(a.time))}
+function noteTime(t){const d=new Date(t);if(isNaN(d))return '';return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:true})}
+function notesBlock(c,Q){
+ const l=workNotes(c),last=l[0];let h=c.notes?`<div class="wn-orig">📝 ${esc(c.notes)}</div>`:'';
+ if(last)h+=`<div class="wn-last">${last.kind==='resolve'?'✅':'🔧'} ${esc(last.text)}<div class="wn-meta">${esc(last.by)} · ${noteTime(last.time)}</div></div>`;
+ const lb=l.length?`📋 ${l.length} update${l.length>1?'s':''}${Q.complaintNotes?' / + Add':''}`:(Q.complaintNotes?'+ Add work update':'');
+ if(lb)h+=`<div class="row"><button class="wn-btn" onclick="openNotes('${c.id}')">${lb}</button></div>`;
+ return h;
+}
+function openNotes(id,resolve){
+ if(!C.find(z=>z.id===id))return;
+ openSh('<div id="wn-wrap"></div>');wnId=id;wnResolve=!!resolve;renderNotes();
+}
+function renderNotes(){
+ const w=$('wn-wrap');if(!w||!wnId)return;
+ const c=C.find(z=>z.id===wnId);if(!c)return closeSh();
+ const keep=$('wn-text')?$('wn-text').value:'';
+ const l=workNotes(c),adm=isAdminKey(R),canAdd=can('complaintNotes')||wnResolve;
+ const chips=[['🚶 Visited site','Visited site, inspected the issue.'],['🔩 Parts required','Parts required: '],['📵 Not available','Customer not available, revisit needed.'],['📅 Revisit','Revisit scheduled on '],['🔧 Work done','Work done: ']];
+ w.innerHTML=hd(wnResolve?'MARK RESOLVED':'WORK NOTES')+
+ `<div class="wn-head">${c.ticketNo?`<span class="tkt">🎫 ${esc(c.ticketNo)}</span><br>`:''}<b>${esc(c.name)}</b> · ${esc(c.loc)||'-'}<br><span style="color:var(--dim)">Complaint:</span> <b>${esc(c.details)||'-'}</b>${c.notes?`<br><span style="color:var(--dim)">Note at logging:</span> ${esc(c.notes)}`:''}<br><span style="color:var(--dim)">Status:</span> <b>${cLabel(c.statusText)}</b></div>
+ <div class="wn-sec">Update history (newest first)</div>
+ <div class="wn-list">${l.length?l.map(n=>`<div class="wn-item ${n.kind==='resolve'?'resolve':''}"><div class="t">${n.kind==='resolve'?'✅ ':''}${esc(n.text)}</div><div class="by">👤 ${esc(n.by)}${n.role?' ('+esc(n.role)+')':''} · ${noteTime(n.time)}</div>${adm?`<button class="x" onclick="delNote('${n.key}')">🗑️</button>`:''}</div>`).join(''):'<div class="empty" style="padding:16px;background:#f8fafc;border-radius:8px">No technician updates yet.</div>'}</div>
+ ${canAdd?`<div class="wn-sec">${wnResolve?'What work was done? (required)':'Add update'}</div>
+ <div class="wn-chips">${chips.map(x=>`<button class="wn-chip" onclick="wnChip('${x[1]}')">${x[0]}</button>`).join('')}</div>
+ <textarea id="wn-text" placeholder="What did the technician check / do? What is pending?"></textarea>
+ <button class="btn" id="wn-save" style="width:100%;padding:14px;margin-top:8px;${wnResolve?'background:var(--green)':''}" onclick="saveNote(${wnResolve})">${wnResolve?(can('approveComplaint')?'✔ SAVE &amp; RESOLVE':'✔ SAVE &amp; MARK RESOLVED'):'💾 ADD UPDATE'}</button>`:''}`;
+ if($('wn-text'))$('wn-text').value=keep;
+}
+function wnChip(t){const a=$('wn-text');a.value=(a.value?a.value.trim()+'\n':'')+t;a.focus();a.setSelectionRange(a.value.length,a.value.length)}
+function saveNote(res){
+ if(!wnId)return;if(!res&&!need('complaintNotes'))return;if(res&&!need('complaintWork'))return;
+ const t=$('wn-text').value.trim();if(!t)return alert(res?'Please write what work was done before marking it resolved.':'Please type the update first.');
+ const id=wnId,c=C.find(z=>z.id===id),b=$('wn-save');b.disabled=true;
+ comps.child(id).child('updates').push({text:t,by:R.split(' (')[0].toUpperCase(),role:(R.match(/\((.*)\)/)||[])[1]||'',time:new Date().toISOString(),kind:res?'resolve':'note'})
+  .then(()=>{track('COMPLAINT',`${res?'Resolution note':'Work update'} added - ${c?c.name:''}`);if($('wn-text'))$('wn-text').value='';if(res){closeSh();finishResolve(id)}})
+  .catch(()=>alert('Could not save the update. Please check internet and try again.'))
+  .finally(()=>{if($('wn-save'))$('wn-save').disabled=false});
+}
+function delNote(k){
+ if(!isAdminKey(R))return alert('Only Admin can delete updates.');if(!wnId||!confirm('Delete this update?'))return;
+ const c=C.find(z=>z.id===wnId);comps.child(wnId).child('updates').child(k).remove().then(()=>track('DELETE','Deleted a work update - '+(c?c.name:'')));
+}
+
+/* ================= PDF REPORTS (tick one or more -> one combined PDF) ================= */
+const REPORTS=[['DELIVERED','✅ Delivered (Gate Verify)','tabDelivered'],['month_delivered','📅 This Month Delivered','tabMonthDelivered'],['not_delivered','⏳ All Open / Pending','tabActive'],['today',"📅 Today's Dispatch",'tabToday'],['tomorrow',"🔜 Tomorrow's Dispatch",'tabTomorrow'],['overdue','⚠️ Overdue Dispatch','tabOverdue'],['pay_pending','💰 Payment Pending','payPendingBox'],['complaints','🛠️ Complaints - All','complaints'],['complaints:open','📂 Complaints - Open','complaints'],['complaints:pending','⏳ Complaints - Pending','complaints'],['complaints:resolved','✅ Complaints - Resolved','complaints']];
+const canRep=v=>{const r=REPORTS.find(x=>x[0]===v);return !!r&&can(r[2])};
+let repSel=null;
+function openPdf(){
+ if(!need('exportPDF'))return;
+ const list=REPORTS.filter(r=>can(r[2]));if(!list.length)return alert('No reports are turned on for your login.');
+ if(!repSel||!repSel.some(canRep))repSel=[list[0][0]];
+ openSh(hd('🖨️ PDF REPORT')+`<div class="g2"><div class="f"><label>Date From (optional)</label><input type="date" id="rf1"></div><div class="f"><label>Date To (optional)</label><input type="date" id="rf2"></div></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span class="wn-sec" style="margin:0">Select reports</span><span style="font-weight:800;font-size:12px;color:var(--blue)"><span onclick="repAll(true)" style="padding:4px 8px">All</span>·<span onclick="repAll(false)" style="padding:4px 8px">None</span></span></div>
+ <div id="rep-list">${list.map(r=>`<label class="rep"><input type="checkbox" value="${r[0]}" ${repSel.includes(r[0])?'checked':''} onchange="repCount()"><span>${r[1]}</span></label>`).join('')}</div>
+ <div id="rep-count" style="font-size:11px;font-weight:800;margin:8px 0"></div>
+ <button class="btn" id="pdf-go" style="width:100%;padding:14px;background:#1e40af" onclick="makePdf()">🖨️ EXPORT TO PDF</button>`);
+ repCount();
+}
+const repPicked=()=>Array.from(document.querySelectorAll('#rep-list input:checked')).map(c=>c.value).filter(canRep);
+function repAll(on){document.querySelectorAll('#rep-list input').forEach(c=>c.checked=on);repCount()}
+function repCount(){const n=repPicked().length,e=$('rep-count');if(!e)return;e.textContent=!n?'No report selected':n===1?'1 report selected':`${n} reports selected → one combined PDF`;e.style.color=n?'var(--blue)':'var(--red)'}
+
+const pdfReady=()=>!!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable);
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(s)});
+let pdfLoading=null;
+function ensurePdf(){ /* loaded only when needed, so the app opens fast on phones; backup CDN if the first fails */
+ if(pdfReady())return Promise.resolve();
+ if(!pdfLoading)pdfLoading=(async()=>{
+  const pick=async(a,b)=>{try{await loadJs(a)}catch(e){await loadJs(b)}};
+  if(!(window.jspdf&&window.jspdf.jsPDF))await pick('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+  if(!pdfReady())await pick('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js');
+  if(!pdfReady())throw new Error('PDF library not available');
+ })().catch(e=>{pdfLoading=null;throw e});
+ return pdfLoading;
+}
+async function makePdf(){
+ const picked=repPicked();if(!picked.length)return alert('Please tick at least one report to export.');
+ const f1=$('rf1').value,f2=$('rf2').value;if(f1&&f2&&f1>f2)return alert("'Date From' is after 'Date To'. Please fix the date range.");
+ repSel=picked;const b=$('pdf-go');b.disabled=true;b.innerText='⏳ PREPARING PDF...';
+ try{
+  await ensurePdf();
+  const doc=new window.jspdf.jsPDF('landscape');let rows=0;
+  picked.forEach((f,i)=>{if(i)doc.addPage();rows+=drawReport(doc,f,f1,f2)});
+  if(!rows&&!confirm('No records match the selected report(s) / date range.\n\nCreate the PDF anyway?'))return;
+  const name=picked.length===1?`UrbanCasa_${picked[0].toUpperCase().replace(/[^A-Z0-9]+/g,'_')}_${iso(new Date())}_Report.pdf`:`UrbanCasa_Combined_${picked.length}_Reports_${iso(new Date())}.pdf`;
+  track('SYSTEM','Exported PDF Report: '+picked.join(', '));
+  closeSh();savePdf(doc,name);
+ }catch(e){console.error(e);alert('Could not create the PDF.\n\nReason: '+(e&&e.message?e.message:e)+'\n\nCheck the internet connection and try again.')}
+ finally{if($('pdf-go')){b.disabled=false;b.innerText='🖨️ EXPORT TO PDF'}}
+}
+let pdfUrl=null,pdfTimer=null;
+function savePdf(doc,name){
+ const blob=doc.output('blob');if(pdfUrl)try{URL.revokeObjectURL(pdfUrl)}catch(e){}
+ pdfUrl=URL.createObjectURL(blob);let ok=false;
+ try{const a=document.createElement('a');a.href=pdfUrl;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();ok=true}catch(e){}
+ /* phones & installed apps often block the download silently, so always offer Open / Share */
+ $('pdf-toast-msg').textContent=ok?'PDF downloaded. Not visible?':'PDF ready.';$('pdf-toast-open').href=pdfUrl;
+ let file=null;try{file=new File([blob],name,{type:'application/pdf'})}catch(e){}
+ const sh=$('pdf-toast-share'),cs=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
+ sh.style.display=cs?'':'none';sh.onclick=()=>navigator.share({files:[file],title:name}).catch(()=>{});
+ $('pdf-toast').style.display='flex';clearTimeout(pdfTimer);pdfTimer=setTimeout(()=>$('pdf-toast').style.display='none',20000);
+}
+const pdfT=s=>String(s==null?'':s).replace(/₹/g,'Rs ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').trim();
+const pdfD=v=>{const d=new Date(v);return isNaN(d)?'-':d.toLocaleDateString('en-GB')};
+const imgFmt=b=>{const m=String(b||'').match(/^data:image\/(png|jpe?g|webp|gif)/i);if(!m)return null;const f=m[1].toUpperCase();return f==='JPG'?'JPEG':f};
+function pdfBal(i){let b=Number(i.payAmount||0);if(i.transactions)Object.keys(i.transactions).forEach(k=>b-=Number(i.transactions[k].amount));return(i.payPending==='YES'&&!i.payReceived)?Math.max(0,b):0}
+function pdfNotes(c){const p=[];if(c.notes)p.push(pdfT(c.notes));workNotes(c).slice().reverse().forEach(n=>p.push(`${noteTime(n.time)} ${pdfT(n.by)}${n.kind==='resolve'?' (DONE)':''}: ${pdfT(n.text)}`));return p.join('\n')||'-'}
+
+function drawReport(doc,tf,f1,f2){
+ const isComp=tf.startsWith('complaints'),sec=isComp?tf.split(':')[1]:null;
+ const fromT=f1?new Date(f1).setHours(0,0,0,0):null,toT=f2?new Date(f2).setHours(23,59,59,999):null;
+ const W=doc.internal.pageSize.getWidth();
+ doc.setFontSize(15);doc.setTextColor(37,99,235);doc.text('URBAN CASA',W/2,15,{align:'center'});
+ doc.setFontSize(9);doc.setTextColor(100,116,139);doc.text('PREMIUM MODULAR KITCHENS & WARDROBES',W/2,20,{align:'center'});doc.text('Raichandani Mall, Kompally',W/2,25,{align:'center'});
+ let title='',data=[];const dsort=tf==='DELIVERED'||tf==='month_delivered';
+ if(isComp){
+  title='COMPLAINTS LOG REPORT'+(sec?' - '+sec.toUpperCase():'');
+  data=C.filter(c=>{if(sec&&cBucket(c.statusText)!==sec)return false;const t=new Date(c.date).getTime();if(fromT&&t<fromT)return false;if(toT&&t>toT)return false;return true});
+  data.sort((a,b)=>(new Date(b.date)-new Date(a.date))||(a.id<b.id?1:-1));
+ }else{
+  title={DELIVERED:'GATE REGISTER VERIFICATION REPORT (DELIVERED)',month_delivered:'THIS MONTH DELIVERED REPORT',not_delivered:'ALL OPEN & PENDING DISPATCH REPORT',today:"TODAY'S DISPATCH REPORT",tomorrow:"TOMORROW'S DISPATCH REPORT",overdue:'OVERDUE DISPATCH REPORT',pay_pending:'PAYMENT PENDING REPORT'}[tf]||'DISPATCH REPORT';
+  const today=new Date();today.setHours(0,0,0,0);const tom=new Date(today);tom.setDate(tom.getDate()+1);
+  data=D.filter(i=>{const t=new Date(dsort?sortD(i):i.date).getTime();if(fromT&&t<fromT)return false;if(toT&&t>toT)return false;
+   const d=new Date(i.date);d.setHours(0,0,0,0);const fin=i.statusText==='DELIVERED',sd=new Date(sortD(i));
+   if(tf==='DELIVERED')return fin;if(tf==='month_delivered')return fin&&sd.getMonth()===today.getMonth()&&sd.getFullYear()===today.getFullYear();
+   if(tf==='not_delivered')return !fin;if(tf==='today')return d.getTime()===today.getTime()&&!fin;if(tf==='tomorrow')return d.getTime()===tom.getTime()&&!fin;
+   if(tf==='overdue')return d<today&&!fin;if(tf==='pay_pending')return i.payPending==='YES'&&!i.payReceived;return false});
+  data.sort((a,b)=>{const A1=new Date(dsort?sortD(a):a.date),B1=new Date(dsort?sortD(b):b.date);return A1-B1===0?(b.id>a.id?1:-1):B1-A1});
+ }
+ doc.setTextColor(15,23,42);doc.setFontSize(11);doc.text(title,14,34);
+ doc.setFontSize(8);doc.setTextColor(100,116,139);
+ doc.text(`Generated By: ${pdfT(R)}   |   Date: ${new Date().toLocaleString('en-GB')}${(f1||f2)?`   |   Filter: ${f1||'Start'} to ${f2||'End'}`:''}`,14,39);
+ const none=[{content:'No records found',colSpan:9,styles:{halign:'center',fontStyle:'italic',textColor:[100,116,139]}}];
+ let head,body=[];
+ if(isComp){
+  head=[['S.No','Ticket / Date','Customer','Location','Complaint Details','Before','After','Notes / Work Updates','Status']];
+  body=data.map((c,x)=>[x+1,(c.ticketNo?c.ticketNo+'\n':'')+pdfD(c.date),pdfT(`${c.name||'-'}\n${c.phone||'-'}`),pdfT(c.loc)||'-',pdfT(c.details)||'-','','',pdfNotes(c),cLabel(c.statusText)+(c.statusText==='RESOLVED'&&c.statusLog?'\n'+pdfT(c.statusLog):'')]);
+  if(!body.length)body.push(none);
+ }else{
+  head=[['S.No','Bill No','Bill Date','Customer / Mobile','Area','Qty','Total Bill','Balance Due','Status']];
+  let last=null,tb=0,tbal=0,n=1;
+  data.forEach(i=>{
+   if(dsort){const k=pdfD(sortD(i)),t=new Date().toLocaleDateString('en-GB'),y=new Date();y.setDate(y.getDate()-1);
+    if(k!==last){last=k;body.push([{content:`DELIVERIES FOR: ${k===t?'TODAY':k===y.toLocaleDateString('en-GB')?'YESTERDAY':k}`,colSpan:9,styles:{halign:'center',fillColor:[203,213,225],textColor:[15,23,42],fontStyle:'bold'}}])}}
+   const bal=pdfBal(i);tb+=Number(i.payAmount||0);tbal+=bal;
+   body.push([n++,pdfT(i.billNo)||'-',pdfD(i.date),pdfT(`${i.name||'-'}\n${i.phone||'-'}`),pdfT(i.loc)||'-',pdfT(i.qty)||'0',`Rs ${i.payAmount||0}`,`Rs ${bal}`,i.statusText==='NEW'?'PACKING':(i.statusText||'-')]);
+  });
+  if(data.length)body.push([{content:`TOTAL (${data.length} bills)`,colSpan:6,styles:{halign:'right',fontStyle:'bold'}},{content:`Rs ${tb}`,styles:{fontStyle:'bold'}},{content:`Rs ${tbal}`,styles:{fontStyle:'bold'}},'']);else body.push(none);
+ }
+ doc.autoTable({head,body,startY:44,styles:{fontSize:8,cellPadding:3,valign:'middle',minCellHeight:isComp?14:8},headStyles:{fillColor:[30,41,59]},alternateRowStyles:{fillColor:[241,245,249]},margin:{bottom:30},
+  didDrawCell:d=>{if(!isComp||d.section!=='body')return;const r=data[d.row.index];const pic=r?(d.column.index===5?r.before:d.column.index===6?r.after:null):null,fm=imgFmt(pic);
+   if(pic&&fm)try{doc.addImage(pic,fm,d.cell.x+2,d.cell.y+2,10,10)}catch(e){}}});
+ let y=doc.lastAutoTable.finalY||44;if(y>doc.internal.pageSize.getHeight()-40){doc.addPage();y=20}
+ doc.setFontSize(9);doc.setTextColor(15,23,42);
+ doc.text('_________________________',14,y+25);doc.text('Security Sign / Stamp',14,y+30);
+ doc.text('_________________________',W-60,y+25);doc.text('Manager / Authorised Sign',W-60,y+30);
+ return data.length;
+}
+
+/* ---------- Activity & Menu ---------- */
+function openAct(){
+ if(!need('activityLog'))return;
+ const col={DELETE:'var(--red)',PAYMENT:'var(--green)',COMPLAINT:'#f59e0b',ORDER:'var(--blue)'};
+ openSh(hd('ACTIVITY LOGS')+(A.length?A.map(l=>{const d=new Date(l.time);return `<div class="tx" style="gap:6px"><span style="color:var(--dim);font-size:9px;width:60px">${d.getDate()}/${d.getMonth()+1} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><b style="color:${col[l.type]||'#64748b'};width:62px;font-size:10px">${esc(l.type)}</b><span style="flex:1;font-weight:600">${esc(l.msg)}</span><b style="font-size:9px;color:var(--dim)">${esc(l.user)}</b></div>`}).join(''):'<div class="empty">No activity yet</div>'));
+}
+function openMenu(){
+ let h=hd('SETTINGS')+`<div class="f"><label>Update My Password</label><input type="password" id="np" placeholder="New Password"></div><button class="btn" style="width:100%;background:var(--green)" onclick="chPass()">UPDATE PASSWORD</button>`;
+ if(has('Admin')){const u=sortedUsers();h+=`<div style="margin-top:16px"><label style="font-size:9px;font-weight:800;color:var(--dim)">MANAGE STAFF (ADMIN)</label>`+u.map(r=>`<div class="tx"><b>${esc(r)}</b><span style="color:var(--dim)">${esc(P[r])}</span>${r!=='Admin'?`<span data-k="${esc(r)}" onclick="delStaff(this.dataset.k)">🗑️</span>`:'<span></span>'}</div>`).join('')+
+ `<div class="g2" style="margin-top:8px"><input id="sn" placeholder="Name e.g. Kajal"><select id="sr"><option value="">Role</option><option>Admin</option><option>Accountant</option><option>Cashier</option><option>Approver</option><option>Supervisor</option><option>Dispatch</option><option>Service</option></select></div><input id="sp" placeholder="Password" style="margin-top:8px"><button class="btn" style="width:100%;margin-top:8px" onclick="addStaff()">+ ADD / UPDATE STAFF</button></div>`;
+  h+=`<div style="margin-top:18px" id="perm-box"><label style="font-size:9px;font-weight:800;color:var(--dim)">USER FEATURES (ADMIN)</label>
+  <div class="log" style="font-size:10px;margin:2px 0 8px">Pick a user, tick what they can use, untick what to remove. <span class="sug" style="margin:0">SUGGESTED</span> = recommended for their role. Admins always have every feature. <b>Untick every tab under "Sidebar Tabs" and the user sees only Complaints.</b></div>
+  <select id="permUser" onchange="renderPermList()"></select>
+  <div id="perm-list" style="margin-top:6px"></div>
+  <div id="perm-dirty" class="log" style="display:none;color:#b45309;font-size:11px">● Unsaved changes</div>
+  <div class="g2" style="margin-top:8px"><button class="btn" style="background:var(--green)" onclick="savePerms()">💾 SAVE FEATURES</button><button class="btn" style="background:#64748b" onclick="suggestPerms()">★ USE SUGGESTED</button></div>
+  <button class="btn" style="width:100%;margin-top:8px;background:var(--red)" onclick="complaintsOnlyPerms()">🛠️ COMPLAINTS ONLY (hide all dispatch tabs)</button></div>`}
+ const bk=can('backup'),rs=can('restore');
+ if(bk||rs)h+=`<div class="row" style="margin-top:16px">${bk?`<button class="btn" style="flex:1;background:#475569" onclick="backup()">💾 BACKUP</button>`:''}${rs?`<button class="btn" style="flex:1;background:#475569" onclick="$('rf').click()">📂 RESTORE</button>`:''}</div><input type="file" id="rf" accept=".json" style="display:none" onchange="restore(event)">`;
+ openSh(h);
+ if(has('Admin')){permDirty=false;renderPermList()}
+}
+function renderPermList(){
+ const sel=$('permUser'),list=$('perm-list');if(!sel||!list)return;
+ const users=sortedUsers().filter(u=>!isAdminKey(u)),prev=sel.value;
+ sel.innerHTML=users.length?users.map(u=>`<option value="${esc(u)}">${esc(u.split(' (')[0])}${u.includes('(')?' — '+esc((u.match(/\((.*)\)/)||[])[1]||''):''}</option>`).join(''):'<option value="">No staff yet</option>';
+ if(users.includes(prev))sel.value=prev;
+ const key=sel.value;permDirty=false;$('perm-dirty').style.display='none';
+ if(!key){list.innerHTML='<div class="empty" style="padding:12px">Add a staff member first.</div>';return}
+ const cur=permsFor(key),sug=roleDefaults(key);let h='',g='';
+ FEATURES.forEach(f=>{
+  if(f.g!==g){g=f.g;h+=`<div class="pg"><span>${f.g}</span><span><span onclick="permGroup('${f.g}',true)">All</span>·<span onclick="permGroup('${f.g}',false)">None</span></span></div>`}
+  h+=`<label class="pr"><input type="checkbox" data-k="${f.k}" data-g="${f.g}" ${cur[f.k]?'checked':''} onchange="permChanged()"><span>${f.l}</span>${sug[f.k]?'<span class="sug">SUGGESTED</span>':''}</label>`;
+ });
+ list.innerHTML=h;
+}
+function permChanged(){permDirty=true;$('perm-dirty').style.display='block'}
+function permGroup(g,on){document.querySelectorAll(`#perm-list input[data-g="${g}"]`).forEach(c=>c.checked=on);permChanged()}
+function suggestPerms(){const k=$('permUser').value;if(!k)return;const s=roleDefaults(k);document.querySelectorAll('#perm-list input[data-k]').forEach(c=>c.checked=!!s[c.dataset.k]);permChanged()}
+function complaintsOnlyPerms(){const k=$('permUser').value;if(!k)return;const keep=['complaints','logComplaint','complaintWork','complaintNotes','uploadPics','shareTicket','exportPDF'];document.querySelectorAll('#perm-list input[data-k]').forEach(c=>c.checked=keep.includes(c.dataset.k));permChanged()}
+function savePerms(){
+ if(!has('Admin'))return alert('Only Admin can change features.');
+ const k=$('permUser').value;if(!k)return;const o={};
+ document.querySelectorAll('#perm-list input[data-k]').forEach(c=>o[c.dataset.k]=c.checked);
+ permsRef.child(k).set(o).then(()=>{permDirty=false;$('perm-dirty').style.display='none';const on=Object.values(o).filter(Boolean).length;track('SYSTEM',`Updated features for ${k.split(' (')[0]} (${on}/${FEATURES.length} on)`);alert(`Saved! ${k.split(' (')[0]} now has ${on} of ${FEATURES.length} features.`)});
+}
+function chPass(){const v=$('np').value;if(!v||v.length<4)return alert('Min 4 chars');P[R]=v;passRef.set(P).then(()=>{track('SYSTEM','Updated own password');alert('Password Updated!');closeSh()})}
+function addStaff(){
+ const n=$('sn').value.trim(),r=$('sr').value,p=$('sp').value.trim();
+ if(!n||!r||!p)return alert('Enter Name, select Role and enter Password');if(/[.#$\[\]\/()]/.test(n))return alert('Name cannot contain . # $ [ ] / ( )');
+ const k=(n.toLowerCase()==='admin'&&r==='Admin')?'Admin':`${n} (${r})`;
+ P[k]=p;passRef.set(P).then(()=>{track('SYSTEM','Added/Updated Staff: '+k);openMenu()});
+}
+function delStaff(r){if(!confirm('Remove '+r.split(' (')[0]+'?'))return;delete P[r];passRef.set(P).then(()=>{track('DELETE','Removed Staff: '+r);permsRef.child(r).remove();openMenu()})}
+function backup(){if(!need('backup'))return;Promise.all([recs.once('value'),comps.once('value')]).then(([d,c])=>{track('SYSTEM','Generated Data Backup');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({dispatch_records:d.val()||{},complaints_records:c.val()||{}},null,2)],{type:'application/json'}));a.download=`UrbanCasa_Backup_${iso(new Date())}.json`;a.click()})}
+function restore(e){
+ const inp=e.target,f=inp.files[0];if(!f)return;
+ if(!can('restore')){inp.value='';return need('restore')}
+ const r=new FileReader();
+ r.onload=x=>{let d;try{d=JSON.parse(x.target.result)}catch(_){inp.value='';return alert('Invalid backup file')}
+  if(!d||typeof d!=='object'){inp.value='';return alert('Invalid backup file')}
+  const nw=d.dispatch_records!==undefined||d.complaints_records!==undefined;
+  if(!confirm(nw?'Overwrite ALL dispatch orders and complaints with this backup?':'Old-format backup: only dispatch orders will be restored. Overwrite?')){inp.value='';return}
+  const jobs=[recs.set(nw?(d.dispatch_records||{}):d)];if(nw&&d.complaints_records!==undefined)jobs.push(comps.set(d.complaints_records||{}));
+  Promise.all(jobs).then(()=>{track('SYSTEM','Restored Data via Backup');alert('Restore complete.')}).catch(()=>alert('Restore failed.')).finally(()=>{inp.value=''})};
+ r.readAsText(f);
+}
+
+roles();
+</script>
+</body>
+</html>
